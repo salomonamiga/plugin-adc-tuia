@@ -476,7 +476,7 @@ if (empty($poster_url)) {
        en vez del v1.3.1 (enero 2023) que trae empaquetado RMP 8.4.10. Resuelve bugs conocidos
        de Safari (bfcache, MediaSource recovery, EME, end-of-stream stalls) presentes en v1.3.1. -->
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.6.15/dist/hls.min.js"></script>
-  <script async src="https://cdn.radiantmediatechs.com/rmp/8.4.10/js/rmp.min.js"></script>
+  <script src="https://xtml2.streamgates.net/mx/multix-embed-tutorah.js?v=16"></script>
 
   <?php if (!empty($next_url)): ?>
   <script>
