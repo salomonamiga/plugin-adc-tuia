@@ -2,10 +2,10 @@
 
 ## Información General
 
-**Nombre:** ADC Video Display  
-**Versión:** 3.2  
-**Autor:** TuTorah Development Team  
-**Descripción:** Plugin de WordPress que muestra videos desde el sistema ADC en WordPress con soporte multiidioma (Español/Inglés) y URLs amigables.
+- **Nombre:** ADC Video Display Radiant
+- **Versión:** 5.1.14 (2026-12-23, CDMX)
+- **Autor:** TuTorah Development Team
+- **Descripción:** Plugin de WordPress que muestra videos desde el sistema ADC en WordPress con soporte multiidioma (Español/Inglés) y URLs amigables.
 
 ## Arquitectura del Plugin
 
@@ -26,11 +26,11 @@ plugin-adc-tuia/
 └── CLAUDE.md             # Esta documentación
 ```
 
-## Orden de Siguiendo la parasha
-- [HERMES] 2026-11-12, CDMX: revisión de Claude aprobada. Se conserva la agrupación y el orden de temporadas del ADC; dentro de cada temporada se aplica la regla existente de títulos ascendentes para `siguiendo-la-parasha`.
-- Nuevas clases: mantener prefijos de dos dígitos (`01 - …`, `02 - …`); las fechas de publicación no determinan su posición dentro de la temporada. No se modifican fechas ni BD.
-- Regresión: `python -m unittest discover -s tests -v`; prueba render PHP, altas 07/08, otra temporada y programa ajeno por fecha.
-- Estado verificado 2026-11-12: archivo aprobado desplegado en `ADC-Radiant`, caché limpiada y URL pública sin parámetros comprobada en Chromium: temporada Bereshit, videos 01 a 06 en orden. El push no equivale a publicación web.
+## Orden de episodios por temporada
+- 📅 2026-12-23 (CDMX), `ADC-Radiant` 5.1.14: con `configuredOrder=true` en la API v2, TuIA.tv conserva la secuencia de episodios devuelta por la API dentro de cada temporada. El orden elegido en el ADC prevalece incluso en «Siguiendo la parasha».
+- Sin orden explícito, el histórico es fecha de publicación descendente, con título ascendente para empates. Las cuatro excepciones históricas conservan título ascendente: Conociendo las Haftarot, La Perasha en IA More, Siguiendo la parasha y Operaciones Especiales (incluido el slug en portugués).
+- Para series numeradas con orden alfabético, conservar prefijos de dos dígitos (`01 - …`, `02 - …`). Los Ushpizin y Guemará usan ese ajuste en el ADC, sin excepciones en el plugin.
+- Regresión: `python -m unittest discover -s tests -v`.
 
 ## Funcionalidades Principales
 
