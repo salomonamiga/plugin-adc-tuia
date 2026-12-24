@@ -3,7 +3,7 @@
 /**
  * Plugin Name: ADC Video Display Radiant
  * Description: Muestra videos desde el sistema ADC en WordPress con Radiant Media Player – Multiidioma (ES/EN/PT) con URLs Amigables
- * Version:     5.1.12
+ * Version:     5.1.13
  * Author:      TuTorah Development Team
  */
 
@@ -1616,8 +1616,8 @@ class ADC_Video_Display
             return '<div class="adc-error">' . ADC_Utils::get_text('category_not_found', $this->language) . '</div>';
         }
 
-        // Get materials
-        $materials = $this->api->get_materials($category['id']);
+        // La API ordena por el ajuste del ADC; agrupar por temporada no cambia ese orden.
+        $materials = $this->api->get_materials($category['id'], $configured_order);
         $subcategories = $this->api->get_subcategories($category['id']);
 
         if (empty($materials) && empty($subcategories)) {
@@ -1678,26 +1678,28 @@ class ADC_Video_Display
         $by_episode_number = in_array((string) $category['id'], ['351', '294'], true);
 
         foreach ($seasons as $season_num => $season_videos) {
-            if ($by_episode_number) {
-                usort($season_videos, function ($a, $b) {
-                    $title_a = $a['title'] ?? '';
-                    $title_b = $b['title'] ?? '';
-                    $number_a = preg_match('/^\s*([0-9]+)\s*[-–—]/u', $title_a, $match_a) ? (int) $match_a[1] : null;
-                    $number_b = preg_match('/^\s*([0-9]+)\s*[-–—]/u', $title_b, $match_b) ? (int) $match_b[1] : null;
-                    if (($number_a === null) !== ($number_b === null)) {
-                        return $number_a === null ? 1 : -1;
-                    }
-                    return ($number_a <=> $number_b) ?: strcasecmp($title_a, $title_b);
-                });
-            } elseif ($alphabetical) {
-                usort($season_videos, function ($a, $b) {
-                    return strcasecmp($a['title'] ?? '', $b['title'] ?? '');
-                });
-            } else {
-                // Todas las demás páginas: más nuevo primero, y a igual fecha (mismo día) alfabético
-                usort($season_videos, function ($a, $b) {
-                    return $this->compare_videos_for_display($a, $b);
-                });
+            if (!$configured_order) {
+                if ($by_episode_number) {
+                    usort($season_videos, function ($a, $b) {
+                        $title_a = $a['title'] ?? '';
+                        $title_b = $b['title'] ?? '';
+                        $number_a = preg_match('/^\s*([0-9]+)\s*[-–—]/u', $title_a, $match_a) ? (int) $match_a[1] : null;
+                        $number_b = preg_match('/^\s*([0-9]+)\s*[-–—]/u', $title_b, $match_b) ? (int) $match_b[1] : null;
+                        if (($number_a === null) !== ($number_b === null)) {
+                            return $number_a === null ? 1 : -1;
+                        }
+                        return ($number_a <=> $number_b) ?: strcasecmp($title_a, $title_b);
+                    });
+                } elseif ($alphabetical) {
+                    usort($season_videos, function ($a, $b) {
+                        return strcasecmp($a['title'] ?? '', $b['title'] ?? '');
+                    });
+                } else {
+                    // Todas las demás páginas: más nuevo primero, y a igual fecha (mismo día) alfabético
+                    usort($season_videos, function ($a, $b) {
+                        return $this->compare_videos_for_display($a, $b);
+                    });
+                }
             }
             $season_name = $this->api->get_season_name($season_num);
             $output .= '<h2 class="adc-season-header"><span>' . esc_html($season_name) . '</span></h2>';

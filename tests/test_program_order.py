@@ -9,11 +9,11 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class ProgramOrderTest(unittest.TestCase):
-    def render(self, name, videos, category_id=348):
-        html = self.render_category(name, videos, category_id=category_id)
+    def render(self, name, videos, category_id=348, configured=False):
+        html = self.render_category(name, videos, category_id=category_id, configured=configured)
         return re.findall(r'<h[23][^>]*>(?:<span>)?(.*?)(?:</span>)?</h[23]>', html)
 
-    def render_category(self, name, videos, banner=None, slug=None, category_id=348):
+    def render_category(self, name, videos, banner=None, slug=None, category_id=348, configured=False):
         bootstrap = r'''
 define('ABSPATH', __DIR__);
 define('DAY_IN_SECONDS', 86400);
@@ -24,6 +24,8 @@ function esc_html($s) { return htmlspecialchars($s); }
 function esc_url($s) { return htmlspecialchars($s, ENT_QUOTES); }
 function esc_attr($s) { return htmlspecialchars($s); }
 function current_time($type) { return time(); }
+function get_option($name) { return ['enable_cache' => '1']; }
+function get_transient($key) { return $GLOBALS['materials_response']; }
 '''
         code = bootstrap
         for filename in ['adc-utils.php', 'adc-api.php']:
@@ -32,24 +34,24 @@ function current_time($type) { return time(); }
         code += '\n' + source[source.index('class ADC_Video_Display'):source.index('// Initialize plugin')]
         code += r'''
 class FixtureAPI extends ADC_API {
-    public $videos;
     public $name;
     public $banner;
     public $category_id;
-    public function __construct() {}
     public function get_programs() {
         $category = ['id' => $this->category_id, 'name' => $this->name];
         if ($this->banner !== null) { $category['banner'] = $this->banner; }
         return [$category];
     }
-    public function get_materials($id) { return $this->videos; }
     public function get_subcategories($id) { return []; }
     public function get_season_order() { return [6 => 1, 7 => 2]; }
     public function get_season_name($id) { return 'Season ' . $id; }
 }
 $api = new FixtureAPI();
 '''
-        code += '$api->videos = json_decode(' + json.dumps(json.dumps(videos)) + ', true);\n'
+        response = {'data': videos}
+        if configured is not None:
+            response['configuredOrder'] = configured
+        code += '$materials_response = json_decode(' + json.dumps(json.dumps(response)) + ', true);\n'
         code += '$api->name = ' + json.dumps(name) + ';\n'
         code += '$api->banner = ' + json.dumps(banner) + ';\n'
         code += '$slug = ' + json.dumps(slug) + ';\n'
@@ -91,8 +93,25 @@ echo $method->invoke($display, $slug ?? ADC_Utils::slugify($api->name));
         self.assertEqual(self.render('Otro programa', videos),
                          ['Season 6', '06 - Clase', '01 - Clase'])
 
+        self.assertEqual(self.render('Otro programa', videos, configured=None),
+                         ['Season 6', '06 - Clase', '01 - Clase'])
+        self.assertEqual(self.render('Otro programa', videos, configured='true'),
+                         ['Season 6', '06 - Clase', '01 - Clase'])
+
         self.assertEqual(self.render('Los Ushpizin', videos),
                          ['Season 6', '06 - Clase', '01 - Clase'])
+
+    def test_adc_order_wins_over_newest_first(self):
+        videos = [self.video(2, season=7), self.video(1), self.video(3, date='2026-12-23'),
+                  self.video(4, season=7, date='2026-12-23')]
+        self.assertEqual(self.render('Otro programa', videos, configured=True),
+                         ['Season 6', '01 - Clase', '03 - Clase', 'Season 7', '02 - Clase', '04 - Clase'])
+
+    def test_adc_order_wins_over_old_program_exceptions(self):
+        videos = [self.video(3), self.video(1)]
+        expected = ['Season 6', '03 - Clase', '01 - Clase']
+        self.assertEqual(self.render('Los Ushpizin', videos, 351, configured=True), expected)
+        self.assertEqual(self.render('Siguiendo la parasha', videos, configured=True), expected)
 
     def test_ushpizin_orders_episodes_within_each_season(self):
         dates = {1: '2026-12-09', 2: '2026-12-09', 3: '2026-12-10',

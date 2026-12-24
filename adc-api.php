@@ -350,13 +350,14 @@ class ADC_API
     /**
      * Get materials for a specific program - UPDATED with dynamic endpoints
      */
-    public function get_materials($program_id)
+    public function get_materials($program_id, &$configured_order = null)
     {
         $cache_key = ADC_Utils::get_cache_key('materials_' . $program_id, $this->language);
         $endpoint = $this->get_endpoint_prefix() . '/categories/materials';
         $params = array('category' => $program_id);
 
         $data = $this->make_request($endpoint, $params, $cache_key);
+        $configured_order = ($data['configuredOrder'] ?? false) === true;
 
         if (!$data || !isset($data['data'])) {
             return array();
