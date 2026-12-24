@@ -9,11 +9,11 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class ProgramOrderTest(unittest.TestCase):
-    def render(self, name, videos):
-        html = self.render_category(name, videos)
+    def render(self, name, videos, category_id=348):
+        html = self.render_category(name, videos, category_id=category_id)
         return re.findall(r'<h[23][^>]*>(?:<span>)?(.*?)(?:</span>)?</h[23]>', html)
 
-    def render_category(self, name, videos, banner=None, slug=None):
+    def render_category(self, name, videos, banner=None, slug=None, category_id=348):
         bootstrap = r'''
 define('ABSPATH', __DIR__);
 define('DAY_IN_SECONDS', 86400);
@@ -35,9 +35,10 @@ class FixtureAPI extends ADC_API {
     public $videos;
     public $name;
     public $banner;
+    public $category_id;
     public function __construct() {}
     public function get_programs() {
-        $category = ['id' => 348, 'name' => $this->name];
+        $category = ['id' => $this->category_id, 'name' => $this->name];
         if ($this->banner !== null) { $category['banner'] = $this->banner; }
         return [$category];
     }
@@ -52,6 +53,7 @@ $api = new FixtureAPI();
         code += '$api->name = ' + json.dumps(name) + ';\n'
         code += '$api->banner = ' + json.dumps(banner) + ';\n'
         code += '$slug = ' + json.dumps(slug) + ';\n'
+        code += '$api->category_id = ' + json.dumps(category_id) + ';\n'
         code += r'''
 $class = new ReflectionClass('ADC_Video_Display');
 $display = $class->newInstanceWithoutConstructor();
@@ -88,6 +90,22 @@ echo $method->invoke($display, $slug ?? ADC_Utils::slugify($api->name));
         videos = [self.video(1), self.video(6, date='2026-11-11 16:10:03')]
         self.assertEqual(self.render('Otro programa', videos),
                          ['Season 6', '06 - Clase', '01 - Clase'])
+
+        self.assertEqual(self.render('Los Ushpizin', videos),
+                         ['Season 6', '06 - Clase', '01 - Clase'])
+
+    def test_ushpizin_orders_episodes_within_each_season(self):
+        dates = {1: '2026-12-09', 2: '2026-12-09', 3: '2026-12-10',
+                 4: '2026-12-17', 5: '2026-12-17', 6: '2026-12-22'}
+        videos = [self.video(n, date=dates[n]) for n in (6, 4, 5, 3, 1, 2)]
+        videos += [self.video(100, season=7), self.video(10, season=7),
+                   dict(self.video(2, season=7), title='2 - Clase'),
+                   dict(self.video(1, season=7), title='Introducción')]
+        expected = ['Season 6'] + [f'{n:02d} - Clase' for n in range(1, 7)]
+        expected += ['Season 7', '2 - Clase', '10 - Clase', '100 - Clase', 'Introducción']
+        for category_id in (351, '351'):
+            with self.subTest(category_id=category_id):
+                self.assertEqual(self.render('Los Ushpizin', videos, category_id), expected)
 
     def test_category_renders_its_banner_alongside_videos(self):
         url = 'https://adc.tutorah.tv/img/categorias/banners/348_ia.png'
