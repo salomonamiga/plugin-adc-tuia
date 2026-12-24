@@ -3,7 +3,7 @@
 /**
  * Plugin Name: ADC Video Display Radiant
  * Description: Muestra videos desde el sistema ADC en WordPress con Radiant Media Player – Multiidioma (ES/EN/PT) con URLs Amigables
- * Version:     5.1.13
+ * Version:     5.1.14
  * Author:      TuTorah Development Team
  */
 
@@ -1670,27 +1670,12 @@ class ADC_Video_Display
         // Videos per row setting
         $videos_per_row = isset($this->options['videos_per_row']) ? $this->options['videos_per_row'] : '4';
 
-        // Programas con títulos numerados (Haftarot, Perasha en IA More) van
-        // alfabético ascendente; el resto, más nuevo primero.
+        // Sin ajuste explícito del ADC, conservar el orden histórico del resto del catálogo.
         $alphabetical = $this->is_alphabetical_program($category['name']);
-
-        // TT-061 y TT-067: Los Ushpizin y Guemara, por número de episodio dentro de cada temporada.
-        $by_episode_number = in_array((string) $category['id'], ['351', '294'], true);
 
         foreach ($seasons as $season_num => $season_videos) {
             if (!$configured_order) {
-                if ($by_episode_number) {
-                    usort($season_videos, function ($a, $b) {
-                        $title_a = $a['title'] ?? '';
-                        $title_b = $b['title'] ?? '';
-                        $number_a = preg_match('/^\s*([0-9]+)\s*[-–—]/u', $title_a, $match_a) ? (int) $match_a[1] : null;
-                        $number_b = preg_match('/^\s*([0-9]+)\s*[-–—]/u', $title_b, $match_b) ? (int) $match_b[1] : null;
-                        if (($number_a === null) !== ($number_b === null)) {
-                            return $number_a === null ? 1 : -1;
-                        }
-                        return ($number_a <=> $number_b) ?: strcasecmp($title_a, $title_b);
-                    });
-                } elseif ($alphabetical) {
+                if ($alphabetical) {
                     usort($season_videos, function ($a, $b) {
                         return strcasecmp($a['title'] ?? '', $b['title'] ?? '');
                     });

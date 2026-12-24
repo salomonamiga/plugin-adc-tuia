@@ -107,42 +107,26 @@ echo $method->invoke($display, $slug ?? ADC_Utils::slugify($api->name));
         self.assertEqual(self.render('Otro programa', videos, configured=True),
                          ['Season 6', '01 - Clase', '03 - Clase', 'Season 7', '02 - Clase', '04 - Clase'])
 
-    def test_adc_order_wins_over_old_program_exceptions(self):
+    def test_adc_order_wins_over_legacy_alphabetical_order(self):
         videos = [self.video(3), self.video(1)]
         expected = ['Season 6', '03 - Clase', '01 - Clase']
-        self.assertEqual(self.render('Los Ushpizin', videos, 351, configured=True), expected)
         self.assertEqual(self.render('Siguiendo la parasha', videos, configured=True), expected)
 
-    def test_ushpizin_orders_episodes_within_each_season(self):
-        dates = {1: '2026-12-09', 2: '2026-12-09', 3: '2026-12-10',
-                 4: '2026-12-17', 5: '2026-12-17', 6: '2026-12-22'}
-        videos = [self.video(n, date=dates[n]) for n in (6, 4, 5, 3, 1, 2)]
-        videos += [self.video(100, season=7), self.video(10, season=7),
-                   dict(self.video(2, season=7), title='2 - Clase'),
-                   dict(self.video(1, season=7), title='Introducción')]
-        expected = ['Season 6'] + [f'{n:02d} - Clase' for n in range(1, 7)]
-        expected += ['Season 7', '2 - Clase', '10 - Clase', '100 - Clase', 'Introducción']
-        for category_id in (351, '351'):
-            with self.subTest(category_id=category_id):
-                self.assertEqual(self.render('Los Ushpizin', videos, category_id), expected)
+    def test_migrated_programs_use_standard_order_without_adc_selection(self):
+        videos = [self.video(1, date='2026-12-09'), self.video(2, date='2026-12-23')]
+        for name, category_id in [('Los Ushpizin', 351), ('Guemara', '294')]:
+            with self.subTest(program=name):
+                self.assertEqual(self.render(name, videos, category_id),
+                                 ['Season 6', '02 - Clase', '01 - Clase'])
 
-    def test_guemara_orders_episodes_within_each_season(self):
-        first = dict(self.video(1, date='2026-12-11'), title='01 - Reguel')
-        second = dict(self.video(2, date='2026-12-23'), title='02 - Batar tebar Maná')
-        videos = [second, first]
-        expected = ['Season 6', first['title'], second['title']]
-        self.assertEqual(self.render('Guemara', videos, 294), expected)
-
-        # Un episodio recién publicado no se adelanta; otra temporada conserva su bloque.
-        videos = [self.video(10, season=7), self.video(100, date='2027-01-02'),
-                  dict(self.video(2, season=7), title='2 — Clase')] + videos
-        expected += ['100 - Clase', 'Season 7', '2 — Clase', '10 - Clase']
-        self.assertEqual(self.render('Guemara', videos, '294'), expected)
-
-    def test_guemara_order_does_not_apply_to_another_category_id(self):
-        videos = [self.video(1, date='2026-12-11'), self.video(2, date='2026-12-23')]
-        self.assertEqual(self.render('Guemara', videos, 348),
-                         ['Season 6', '02 - Clase', '01 - Clase'])
+    def test_migrated_programs_keep_adc_order_within_each_season(self):
+        videos = [self.video(1, season=7), self.video(1),
+                  self.video(2, season=7), self.video(2, date='2026-12-23')]
+        for name, category_id in [('Los Ushpizin', '351'), ('Guemara', 294)]:
+            with self.subTest(program=name):
+                self.assertEqual(self.render(name, videos, category_id, configured=True),
+                                 ['Season 6', '01 - Clase', '02 - Clase',
+                                  'Season 7', '01 - Clase', '02 - Clase'])
 
     def test_category_renders_its_banner_alongside_videos(self):
         url = 'https://adc.tutorah.tv/img/categorias/banners/348_ia.png'
