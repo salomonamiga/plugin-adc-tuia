@@ -3,7 +3,7 @@
 /**
  * Plugin Name: ADC Video Display Radiant
  * Description: Muestra videos desde el sistema ADC en WordPress con Radiant Media Player – Multiidioma (ES/EN/PT) con URLs Amigables
- * Version:     5.1.11
+ * Version:     5.1.12
  * Author:      TuTorah Development Team
  */
 
@@ -1674,8 +1674,8 @@ class ADC_Video_Display
         // alfabético ascendente; el resto, más nuevo primero.
         $alphabetical = $this->is_alphabetical_program($category['name']);
 
-        // TT-061: solo «Los Ushpizin», por número de episodio dentro de cada temporada.
-        $by_episode_number = (string) $category['id'] === '351';
+        // TT-061 y TT-067: Los Ushpizin y Guemara, por número de episodio dentro de cada temporada.
+        $by_episode_number = in_array((string) $category['id'], ['351', '294'], true);
 
         foreach ($seasons as $season_num => $season_videos) {
             if ($by_episode_number) {

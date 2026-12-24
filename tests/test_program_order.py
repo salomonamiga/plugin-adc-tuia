@@ -107,6 +107,24 @@ echo $method->invoke($display, $slug ?? ADC_Utils::slugify($api->name));
             with self.subTest(category_id=category_id):
                 self.assertEqual(self.render('Los Ushpizin', videos, category_id), expected)
 
+    def test_guemara_orders_episodes_within_each_season(self):
+        first = dict(self.video(1, date='2026-12-11'), title='01 - Reguel')
+        second = dict(self.video(2, date='2026-12-23'), title='02 - Batar tebar Maná')
+        videos = [second, first]
+        expected = ['Season 6', first['title'], second['title']]
+        self.assertEqual(self.render('Guemara', videos, 294), expected)
+
+        # Un episodio recién publicado no se adelanta; otra temporada conserva su bloque.
+        videos = [self.video(10, season=7), self.video(100, date='2027-01-02'),
+                  dict(self.video(2, season=7), title='2 — Clase')] + videos
+        expected += ['100 - Clase', 'Season 7', '2 — Clase', '10 - Clase']
+        self.assertEqual(self.render('Guemara', videos, '294'), expected)
+
+    def test_guemara_order_does_not_apply_to_another_category_id(self):
+        videos = [self.video(1, date='2026-12-11'), self.video(2, date='2026-12-23')]
+        self.assertEqual(self.render('Guemara', videos, 348),
+                         ['Season 6', '02 - Clase', '01 - Clase'])
+
     def test_category_renders_its_banner_alongside_videos(self):
         url = 'https://adc.tutorah.tv/img/categorias/banners/348_ia.png'
         html = self.render_category('Programa de prueba', [self.video(1)], url)
